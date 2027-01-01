@@ -62,7 +62,7 @@ function card(frame) {
 
 export function render(report) {
   const { file, summary: s, settings, browser, version, created } = report;
-  const flags = [browser + ' ' + version, 'Offline', settings.noStorage && 'Storage off',
+  const flags = [browser + ' ' + version, 'Offline', settings.touch && 'Touch', settings.noStorage && 'Storage off',
     settings.noWebGL && 'WebGL off', settings.strict && 'Strict'].filter(Boolean).join(' · ');
   const filters = ['All sizes', ...settings.viewports.map(dim)].map((size, idx) =>
     `<button data-size="${idx ? size : ''}" aria-pressed="${!idx}">${size}</button>`).join('');

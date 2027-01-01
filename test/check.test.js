@@ -130,3 +130,49 @@ test('CLI reports successful, failed and invalid runs with distinct exit codes',
   await assert.rejects(cli('examples/broken.html'), e => e.code === 1 && e.stdout.includes('FAIL'));
   await assert.rejects(cli('missing.html'), e => e.code === 2);
 });
+
+test('validate normalized points and mutually exclusive actions', () => {
+  const valid = {name:'Fire', tap:'canvas', at:[0,0.99]};
+  assert.deepEqual(checkpoints([valid]), [valid]);
+  assert.doesNotThrow(() => checkpoints([{name:'Ready', wait:0}]));
+  for (const extra of [{at:[1,0]}, {at:[-0.1,0]}, {at:[0.5]}, {at:[0,'1']},
+    {at:[0,Infinity]}, {at:null}, {at:'top'}, {press:'Enter'}, {click:'button'}])
+    assert.throws(() => checkpoints([{...valid, ...extra}]), /Invalid step 1/);
+  assert.throws(() => checkpoints([{name:'Wait', wait:1, at:[0,0]}]));
+});
+
+test('tap a scaled canvas with a real touch event in each emulated viewport', async () => {
+  const result = await run('examples/beacons.html','--steps','examples/touch.json',
+    '--sizes','320x568,844x390,1280x720','--strict','--no-images');
+  assert.deepEqual(result.summary,{errors:0,warnings:0,failed:false,captured:9,planned:9});
+  assert.equal(result.settings.touch,true);
+  assert.equal(result.frames.at(-1).name,'Light the east beacon');
+  const path = await save(result,dir);
+  assert.match(await readFile(path,'utf8'), /Touch/);
+  const data = JSON.parse(await readFile(join(path,'..','report.json'),'utf8'));
+  assert.equal(data.settings.touch,true);
+});
+
+test('mouse clicks use fractions of the rendered box without enabling touch', async () => {
+  const file = await fixture('mouse', `<canvas width="1200" height="800"
+    style="width:60vw;height:30vh;border:8px solid"></canvas><p hidden>Collected</p>
+    <script>document.querySelector('canvas').onpointerdown = e => {
+      if(e.pointerType === 'mouse' && Math.abs(e.offsetX - 0.45*innerWidth)<3 &&
+         Math.abs(e.offsetY - 0.075*innerHeight)<3) document.querySelector('p').hidden=false;
+    }</script>`);
+  const config = await options([file,'--browser',engine,'--sizes','360x800,800x360','--no-images']);
+  config.steps = checkpoints([{name:'Collect',click:'canvas',at:[0.75,0.25],expect:'p'}]);
+  const result = await audit(config,browser);
+  assert.equal(result.settings.touch,false);
+  assert.equal(result.summary.errors,0);
+  assert.equal(result.summary.captured,4);
+});
+
+test('a failed action identifies its own target instead of a later expectation', async () => {
+  const config = await options(['examples/orbit.html','--browser',engine,'--sizes','360x800','--no-images']);
+  config.steps = checkpoints([{name:'Bad',click:'[',expect:'#unrelated'}]);
+  const result = await audit(config,browser);
+  const failure = result.frames[1].issues.find(i => i.code==='STEP_FAILED');
+  assert.match(failure.message,/click \[/);
+  assert.doesNotMatch(failure.message,/unrelated/);
+});

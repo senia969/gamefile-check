@@ -1,0 +1,4 @@
+[
+  { "name": "Light the west beacon", "tap": "#sky", "at": [0.25, 0.5], "expect": "#east" },
+  { "name": "Light the east beacon", "tap": "#sky", "at": [0.75, 0.5], "expect": "#linked" }
+]

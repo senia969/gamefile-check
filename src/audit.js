@@ -16,10 +16,27 @@ export async function launch(engine) {
   return engines[engine].launch(engine === 'chrome' ? { channel: 'chrome' } : {});
 }
 
-async function probe(browser, html, size, opts) {
+async function pointerAction(locator, kind, at) {
+  if (!at) return locator[kind]();
+  await locator.waitFor({ state: 'visible' });
+  await locator.scrollIntoViewIfNeeded();
+  // Playwright positions start at the padding box. Canvas bitmap pixels
+  // can be very different from the dimensions used for input.
+  const position = await locator.evaluate((el, [x, y]) => {
+    const rect = el.getBoundingClientRect();
+    const style = getComputedStyle(el);
+    const width = rect.width - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
+    const height = rect.height - parseFloat(style.borderTopWidth) - parseFloat(style.borderBottomWidth);
+    if (!(width > 0 && height > 0)) throw new Error('Empty target box');
+    return { x: Math.floor(width * x), y: Math.floor(height * y) };
+  }, at);
+  return locator[kind]({ position });
+}
+
+async function probe(browser, html, size, opts, touch) {
   const context = await browser.newContext({
     viewport: size, offline: true, serviceWorkers: 'block', acceptDownloads: false,
-    deviceScaleFactor: 1
+    deviceScaleFactor: 1, hasTouch: touch
   });
   const results = [];
   let events = [];
@@ -57,13 +74,24 @@ async function probe(browser, html, size, opts) {
     await page.goto(entry, { waitUntil: 'domcontentloaded', timeout: 15000 });
     for (const [index, step] of [{ name: 'Launch' }, ...opts.steps].entries()) {
       let stopped = false;
+      let action = '';
       try {
-        if (step.click) await page.locator(step.click).click();
-        if (step.press) await page.keyboard.press(step.press);
+        if (step.click || step.tap) {
+          const kind = step.tap ? 'tap' : 'click';
+          action = kind + ' ' + step[kind] + (step.at ? ' at ' + step.at.join(',') : '');
+          await pointerAction(page.locator(step[kind]), kind, step.at);
+        }
+        if (step.press) {
+          action = 'press ' + step.press;
+          await page.keyboard.press(step.press);
+        }
         if (step.wait) await page.waitForTimeout(step.wait);
-        if (step.expect) await page.locator(step.expect).waitFor({ state: 'visible' });
+        if (step.expect) {
+          action = 'expect ' + step.expect;
+          await page.locator(step.expect).waitFor({ state: 'visible' });
+        }
       } catch (e) {
-        record('STEP_FAILED', e.message.split('\n')[0] + ' ' + (step.expect || step.click || step.press));
+        record('STEP_FAILED', action + ' — ' + e.message.split('\n')[0]);
         stopped = true;
       }
       await page.waitForTimeout(opts.settle);
@@ -88,8 +116,9 @@ export async function audit(opts, providedBrowser) {
   const html = await readFile(opts.file, 'utf8');
   const browser = providedBrowser || await launch(opts.browser);
   const frames = [];
+  const touch = opts.steps.some(step => step.tap);
   try {
-    for (const size of opts.sizes) frames.push(...await probe(browser, html, size, opts));
+    for (const size of opts.sizes) frames.push(...await probe(browser, html, size, opts, touch));
     const issues = frames.flatMap(row => row.issues);
     const errors = issues.filter(i => i.level === 'error').length;
     const warnings = issues.length - errors;
@@ -97,7 +126,7 @@ export async function audit(opts, providedBrowser) {
     return {
       schema: 1, file: basename(opts.file), created: new Date().toISOString(),
       browser: opts.browser, version: browser.version(),
-      settings: { viewports: opts.sizes, strict: opts.strict, settle: opts.settle,
+      settings: { touch, viewports: opts.sizes, strict: opts.strict, settle: opts.settle,
         noStorage: opts.noStorage, noWebGL: opts.noWebGL, screenshots: opts.images },
       summary: { errors, warnings, failed, captured: frames.length,
         planned: opts.sizes.length * (opts.steps.length + 1) },

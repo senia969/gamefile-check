@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beacon link · Touch fixture</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:#0d1528;color:#faf6eb;display:grid;place-items:center;font:16px system-ui}
+main{width:min(92vw,105vh,680px);text-align:center}
+small{font:700 12px monospace;letter-spacing:.18em;color:#95efe2}
+h1{font-size:clamp(23px,6vmin,42px);letter-spacing:-.04em;margin:.2em 0 .45em}
+canvas{display:block;width:100%;height:auto;border-radius:20px;touch-action:none}
+p{margin:14px 0 0;color:#d1dcf0;font-weight:550}
+#linked{color:#c3fd70}
+</style>
+<main>
+  <small>ORBIT / 02 &nbsp; · &nbsp; TOUCH</small>
+  <h1>Beacon link</h1>
+  <canvas id="sky" width="1000" height="500" aria-label="Two beacons on a lunar ridge"></canvas>
+  <div aria-live="polite">
+    <p id="west">Tap the left beacon.</p>
+    <p id="east" hidden>Now tap the right beacon.</p>
+    <p id="linked" hidden>Both beacons online.</p>
+  </div>
+</main>
+<script>
+const sky = document.querySelector('#sky');
+const ctx = sky.getContext('2d');
+const prompts = document.querySelectorAll('p');
+let count = 0;
+function circle(x,y,r,color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x,y,r,0,Math.PI*2);
+  ctx.fill();
+}
+function draw() {
+  const gradient = ctx.createLinearGradient(0,0,0,500);
+  gradient.addColorStop(0,'#1b3063');
+  gradient.addColorStop(1,'#886fd3');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0,0,1000,500);
+  for (let i=1;i<76;i++) circle((137*i)%991,(i*i*11)%355,i%3+1,'#c7e9ff99');
+  circle(512,110,66,'#ffb18e');
+  circle(532,94,58,'#28386d');
+  if (count === 2) {
+    ctx.fillStyle='#beff85';
+    ctx.fillRect(250,247,500,6);
+  }
+  for (let i=0;i<2;i++) {
+    const x = 250+500*i;
+    const color = i<count ? '#beff85' : i===count ? '#ffda80' : '#9db7ea';
+    ctx.fillStyle='#192646';
+    ctx.fillRect(x-13,250,26,200);
+    circle(x,250,96,color+'33');
+    circle(x,250,72,color);
+    circle(x,250,61,'#192646');
+    circle(x,250,33,color);
+  }
+  ctx.fillStyle='#192646';
+  ctx.beginPath();
+  ctx.moveTo(0,418);
+  for(let x=0;x<=1000;x+=10) ctx.lineTo(x,417+Math.cos(x/80)*32+Math.sin(x/27)*7);
+  ctx.lineTo(1000,500);
+  ctx.lineTo(0,500);
+  ctx.fill();
+}
+sky.addEventListener('touchstart', event => {
+  if (count===2) return;
+  const rect = sky.getBoundingClientRect();
+  const finger = event.touches[0];
+  const x = (finger.clientX-rect.left)/rect.width*sky.width;
+  const y = (finger.clientY-rect.top)/rect.height*sky.height;
+  if (Math.hypot(x-(250+500*count),y-250)>96) return;
+  prompts[count].hidden = true;
+  count++;
+  prompts[count].hidden = false;
+  draw();
+});
+draw();
+</script>
+</html>

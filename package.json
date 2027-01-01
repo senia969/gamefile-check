@@ -1,16 +1,21 @@
 {
   "name": "gamefile-check",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Exercise a single-file HTML game offline and inspect layout, assets and controls at every step.",
   "private": true,
   "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=22" },
-  "bin": { "gamefile-check": "src/cli.js" },
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "gamefile-check": "src/cli.js"
+  },
   "scripts": {
     "test": "node --test",
     "demo": "node src/cli.js examples/orbit.html --steps examples/play.json",
-    "demo:broken": "node src/cli.js examples/broken.html --out reports/broken"
+    "demo:broken": "node src/cli.js examples/broken.html --out reports/broken",
+    "demo:touch": "node src/cli.js examples/beacons.html --steps examples/touch.json --strict"
   },
   "dependencies": {
     "playwright": "1.66.1"

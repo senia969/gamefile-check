@@ -6,7 +6,7 @@ export const help = `Gamefile Check • audit a trusted, standalone HTML game
 node src/cli.js GAME.html [options]
 
   --sizes WxH,...    default 360x800,800x360,1280x720
-  --steps FILE       JSON list of checkpoints (see examples/play.json)
+  --steps FILE       JSON checkpoints (examples/play.json or examples/touch.json)
   --browser ENGINE   chromium (default), webkit or chrome
   --settle MS        pause before each snapshot, 0–5000 (default 250)
   --out DIR          create a new run directory here (default reports)
@@ -35,13 +35,17 @@ export function checkpoints(input) {
     const bad = () => { throw Error('Invalid step ' + (index + 1) + '. See examples/play.json.'); };
     if (!item || Array.isArray(item) || typeof item !== 'object') bad();
     for (const [key, val] of Object.entries(item)) {
-      if (!['name','click','expect','press','wait'].includes(key)) bad();
-      if (key === 'wait') {
+      if (!['name','click','tap','at','expect','press','wait'].includes(key)) bad();
+      if (key === 'at') {
+        if (!Array.isArray(val) || val.length !== 2 ||
+            !val.every(n => Number.isFinite(n) && n >= 0 && n < 1)) bad();
+      } else if (key === 'wait') {
         if (!Number.isInteger(val) || val < 0 || val > 5000) bad();
       } else if (typeof val !== 'string' || !val.trim() || val.length > 300) bad();
     }
-    if (!item.name || (item.click && item.press) ||
-        !(item.click || item.press || item.expect || item.wait)) bad();
+    const actions = [item.click, item.tap, item.press].filter(Boolean);
+    if (!item.name || actions.length > 1 || (item.at && !item.click && !item.tap) ||
+        (!actions.length && !item.expect && item.wait === undefined)) bad();
     return item;
   });
 }

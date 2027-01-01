@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Fault injection</title>
+<style>
+body{margin:0;background:#17192e;color:white;font:16px system-ui}main{padding:30px}
+#track{width:110vw;border-bottom:5px solid coral}img{display:block;margin-bottom:12px}button{height:48px;width:120px}
+#overlay{position:absolute;background:#ccd5ffda;width:130px;height:52px;color:#121428;display:grid;place-items:center}
+</style>
+<main><h1>Broken build</h1><p id="track">Overflow test</p>
+<img alt="Probe" src="missing.png">
+<div id="overlay">Overlay</div><button id="launch">Launch</button></main>
+<script>throw new Error('Example startup failure')</script></html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbit • signal hunt</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:#101329;color:#faf7ed;font:600 16px system-ui;display:grid;place-items:center}
+main{text-align:center;width:min(92vw,450px)}h1{font-size:clamp(34px,8vmin,62px);letter-spacing:-.05em;margin:.2em 0}
+p{font-size:14px;color:#cad2eb;margin:0 0 18px}button{font:inherit;border:0;border-radius:20px;cursor:pointer;background:#c3fd70;color:#162338;padding:13px 26px}
+svg{display:block;width:100%;height:min(38vh,240px)}button:focus-visible{outline:3px solid white;outline-offset:3px}
+#signal{padding:0;background:#ffe291;width:60px;height:60px;border-radius:100%;font-size:32px;box-shadow:0 0 40px #ffe29155}
+small{letter-spacing:.3em;color:#c3fd70;font:700 12px monospace;letter-spacing:.2em}
+</style>
+<main>
+<small>ORBIT / 01</small>
+<svg viewBox="0 0 320 180" aria-hidden="true">
+<defs><linearGradient id="p" x2=".6" y2="1"><stop stop-color="#f9ac91"/><stop offset="1" stop-color="#7654ee"/></linearGradient></defs>
+<path d="M37 53h10m-5-5v10M277 113h12m-6-6v12M233 23h6m-3-3v6" stroke="#fff9cd" stroke-width="2"/>
+<ellipse cx="160" cy="90" rx="146" ry="35" fill="none" stroke="#6977ac" stroke-width="2" transform="rotate(-20 160 90)"/>
+<circle cx="160" cy="90" r="67" fill="url(#p)"/>
+<path d="M23 140a146 35 -20 0 0 274 -100" fill="none" stroke="#d7ddff" stroke-width="5"/><circle cx="65" cy="148" r="8" fill="#c3fd70"/>
+</svg>
+<h1 id="title">Signal hunt</h1>
+<p id="info" aria-live="polite">Find the star to bring the probe home.</p>
+<button id="start">Start mission</button>
+<button id="signal" aria-label="Collect star" hidden>★</button>
+<button id="again" hidden>Play again</button>
+</main>
+<script>
+const byId=id=>document.getElementById(id);
+function show(id,title,info) {
+  for(const key of ['start','signal','again']) byId(key).hidden=key!==id;
+  byId('title').textContent=title;
+  byId('info').textContent=info;
+  byId(id).focus();
+}
+byId('start').onclick=()=>show('signal','Signal found','Tap the star or press Enter.');
+byId('signal').onclick=()=>show('again','Back home','Signal collected. Mission complete!');
+byId('again').onclick=()=>show('start','Signal hunt','Find the star to bring the probe home.');
+</script></html>

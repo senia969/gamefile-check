@@ -1,0 +1,5 @@
+[
+  { "name": "Start mission", "click": "#start", "expect": "#signal" },
+  { "name": "Collect star", "press": "Enter", "expect": "#again" },
+  { "name": "Replay", "click": "#again", "expect": "#start" }
+]
